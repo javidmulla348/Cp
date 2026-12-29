@@ -1,0 +1,25 @@
+<!doctype html><title>Admin</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;background:#f4f6fa;color:#111}
+h1{color:#1f4e79;font-size:1.4rem}label{display:block;margin-top:10px}input,select,textarea{width:100%;padding:9px;box-sizing:border-box}
+input[type=checkbox]{width:auto}button{margin-top:12px;padding:10px 16px;background:#1f4e79;color:#fff;border:0;border-radius:6px}
+.card{background:#fff;padding:12px;border-radius:8px;margin-top:10px;border-left:6px solid #999;overflow-x:auto}
+.yes{border-color:#16a34a}table{border-collapse:collapse;font-size:.85rem}td,th{border:1px solid #ccc;padding:4px}</style>
+<h1>Admin</h1><a href="/export.csv">Download checks (CSV)</a><p id="sum"></p>
+<div class="card"><b>Saved checks</b><table id="checks"></table></div>
+<div class="card"><b>Feedback</b><table id="feedback"></table></div>
+<div class="card"><b>Schemes</b><table id="schemes"></table></div>
+<form id="f"><h1>Add scheme</h1><label>Name<input name="name" required></label>
+<label>Categories, comma separated (blank = all)<input name="categories"></label>
+<label>Maximum family income<input name="max_income" type="number" required></label>
+<label>Documents<input name="documents"></label><label>Official link<input name="url" value="https://" required></label><button>Add</button></form>
+<script>
+const post=async(u,d)=>{const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});const j=await r.json();if(!r.ok)alert(j.error);load()};
+function table(t,rows){t.replaceChildren();if(!rows.length){t.insertRow().insertCell().textContent="No data yet";return}
+const h=t.insertRow();for(const k in rows[0])h.insertCell().textContent=k;
+for(const r of rows){const tr=t.insertRow();for(const k in r)tr.insertCell().textContent=r[k]??"";
+if(t.id=="schemes"){const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>confirm("Delete?")&&post("/api/admin/delete",{id:r.id});tr.insertCell().append(b)}}}
+async function load(){const j=await (await fetch("/api/admin")).json();for(const k in j)table(document.getElementById(k),j[k]);
+const n=j.feedback.length;sum.textContent="Checks: "+j.checks.length+" | Feedback: "+n+(n?" | Average rating: "+(j.feedback.reduce((a,x)=>a+x.rating,0)/n).toFixed(1):"")}
+f.onsubmit=e=>{e.preventDefault();post("/api/admin/add",Object.fromEntries(new FormData(f)))};load();
+</script>

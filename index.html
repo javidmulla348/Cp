@@ -1,0 +1,35 @@
+<!doctype html><title>Scheme Eligibility Checker</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;background:#f4f6fa;color:#111}
+h1{color:#1f4e79;font-size:1.4rem}label{display:block;margin-top:10px}input,select,textarea{width:100%;padding:9px;box-sizing:border-box}
+input[type=checkbox]{width:auto}button{margin-top:12px;padding:10px 16px;background:#1f4e79;color:#fff;border:0;border-radius:6px}
+.card{background:#fff;padding:12px;border-radius:8px;margin-top:10px;border-left:6px solid #999;overflow-x:auto}
+.yes{border-color:#16a34a}table{border-collapse:collapse;font-size:.85rem}td,th{border:1px solid #ccc;padding:4px}</style>
+<h1>Scholarship &amp; Government Scheme Eligibility Checker</h1>
+<form id="f">
+<label>First name (optional)<input name="name"></label>
+<label>Village / town (optional)<input name="place"></label>
+<label>Gender<select name="gender"><option>Female<option>Male<option>Other</select></label>
+<label>Category<select name="category"><option>General<option>SC<option>ST<option>Category 1<option>2A<option>3A<option>3B<option>Minority</select></label>
+<label>Annual family income (Rs.)<input name="income" type="number" min="0" required></label>
+<label>Course<select name="course"><option>PUC<option>Diploma<option selected>Engineering degree<option>Other degree<option>Postgraduate</select></label>
+<label>Year of study<input name="year" type="number" min="1" max="5" value="1" required></label>
+<label>Class 12 percentile, not percentage (leave blank if unknown)<input name="percentile" type="number" min="0" max="100" step="0.01"></label>
+<label><input type="checkbox" name="karnataka" checked> I am a Karnataka resident</label>
+<label><input type="checkbox" name="consent"> I agree to save these details for this college project</label>
+<button>Check eligibility</button></form>
+<div id="out"></div>
+<form id="fb"><h1>Feedback</h1><label>Rating<select name="rating"><option>5<option>4<option>3<option>2<option>1</select></label>
+<label>Comment<textarea name="comment"></textarea></label><button>Send</button> <span id="msg"></span></form>
+<p><small>Prototype. Results are only a first check; confirm rules and last dates on the official portal.</small></p>
+<script>
+const post=async(u,d)=>{const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});const j=await r.json();if(!r.ok)throw Error(j.error);return j};
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+f.onsubmit=async e=>{e.preventDefault();try{const j=await post("/api/check",Object.fromEntries(new FormData(f)));
+out.replaceChildren(el("p",j.saved?"Details saved.":"Details not saved."));
+for(const s of j.results.sort((a,b)=>b.eligible-a.eligible)){const c=el("div","",s.eligible?"card yes":"card");
+c.append(el("b",s.name),el("p",s.eligible?"May be eligible":"Not matched: "+s.why.join(", ")));
+if(s.note)c.append(el("p",s.note));
+if(s.eligible){c.append(el("p","Documents: "+s.documents));const a=el("a","Official portal");a.href=s.url;a.target="_blank";c.append(a)}out.append(c)}}catch(x){alert(x.message)}};
+fb.onsubmit=async e=>{e.preventDefault();try{await post("/api/feedback",Object.fromEntries(new FormData(fb)));fb.reset();msg.textContent="Thank you"}catch(x){alert(x.message)}};
+</script>
